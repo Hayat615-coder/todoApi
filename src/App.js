@@ -16,6 +16,26 @@ app.get("/todos", (req, res) => {
   res.status(200).json(todos);
 });
 
+app.post("/todos", (req, res) => {
+  const { title } = req.body ?? {};
+
+  if (typeof title !== "string" || title.length === 0) {
+    return res.status(400).json({ error: "title is required" });
+  }
+
+  if (title.length < 3) {
+    return res
+      .status(400)
+      .json({ error: "title must be at least 3 characters" });
+  }
+
+  const todo = { id: nextId, title, done: false };
+  nextId += 1;
+  todos.push(todo);
+
+  return res.status(201).json(todo);
+});
+
 app.get("/todos/:id", (req, res) => {
   const id = Number(req.params.id);
   const todo = todos.find((item) => item.id === id);
@@ -25,6 +45,55 @@ app.get("/todos/:id", (req, res) => {
   }
 
   return res.status(200).json(todo);
+});
+
+app.patch("/todos/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const todo = todos.find((item) => item.id === id);
+
+  if (!todo) {
+    return res.status(404).json({ error: "Todo not found" });
+  }
+
+  const updates = req.body ?? {};
+  const hasTitle = Object.prototype.hasOwnProperty.call(updates, "title");
+  const hasDone = Object.prototype.hasOwnProperty.call(updates, "done");
+
+  if (hasTitle && (typeof updates.title !== "string" || updates.title.length === 0)) {
+    return res.status(400).json({ error: "title is required" });
+  }
+
+  if (hasTitle && updates.title.length < 3) {
+    return res
+      .status(400)
+      .json({ error: "title must be at least 3 characters" });
+  }
+
+  if (hasDone && typeof updates.done !== "boolean") {
+    return res.status(400).json({ error: "done must be true or false" });
+  }
+
+  if (hasTitle) {
+    todo.title = updates.title;
+  }
+
+  if (hasDone) {
+    todo.done = updates.done;
+  }
+
+  return res.status(200).json(todo);
+});
+
+app.delete("/todos/:id", (req, res) => {
+  const id = Number(req.params.id);
+  const todoIndex = todos.findIndex((item) => item.id === id);
+
+  if (todoIndex === -1) {
+    return res.status(404).json({ error: "Todo not found" });
+  }
+
+  todos.splice(todoIndex, 1);
+  return res.status(204).end();
 });
 
 app.listen(port, () => {
